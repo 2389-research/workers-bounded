@@ -1,0 +1,44 @@
+{
+  "name": "@2389-research/workers-bounded",
+  "version": "0.1.0",
+  "description": "Bounded-memory primitives for Cloudflare Workers — readCapped, streamParts, mergeJoinPages, forEachPage, byteBudget, preflight — plus the grep that finds the unbounded call sites",
+  "keywords": [
+    "cloudflare-workers",
+    "workerd",
+    "r2",
+    "memory",
+    "streaming",
+    "pagination",
+    "merge-join"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/bounded.js"
+  },
+  "bin": {
+    "workers-bounded": "./bin/check-memory-hazards.sh"
+  },
+  "files": [
+    "src/bounded.js",
+    "bin/check-memory-hazards.sh",
+    "docs/WORKERS-MEMORY.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/2389-research/workers-bounded.git"
+  },
+  "homepage": "https://github.com/2389-research/workers-bounded#readme",
+  "bugs": {
+    "url": "https://github.com/2389-research/workers-bounded/issues"
+  },
+  "author": "2389 Research"
+}

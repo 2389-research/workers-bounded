@@ -157,3 +157,78 @@ hazard scan (every rule, the marker, and both refusals).
 
 MIT. Extracted from agent-tubes, where these primitives and the doctrine behind them were
 written against a real lake.
+
+## The exactly-once merge law
+
+Bundles of records arrive as **overlapping, append-only windows** of the same logical
+streams: the same record — the same `(stream, generation, offset)` — lands in several
+bundles, because a collector ships windows, not a journal. The guarantee "each record
+exactly once" therefore lives **at read time**, in the merge, and never in storage.
+Dedupe-by-content is forbidden: two byte-identical records at *different offsets* are two
+real records, and collapsing them would corrupt the stream.
+
+```js
+import { merge, mergeProvenance } from "@2389-research/workers-bounded/merge-law";
+
+// Frames are yours; the law only needs the identity triple and the raw bytes.
+// Default: agent-tubes' flat v1 envelope ({s, g, o, t, h, p, raw}).
+const merged = mergeProvenance([windowA, windowB, windowC]);
+// merged.frames — every identity once, grouped by stream, then generation, then
+//                 offset ascending, an oversized record's parts consecutive.
+// merged.winner[i] — which window supplied frames[i].
+```
+
+The rule is two numbers: **coverage** (how many distinct offsets each window covers per
+stream) and **identity** (which windows carry each `(stream, generation, offset)`).
+Longest-coverage-wins picks, per identity, the window covering the most of that stream —
+a later bundle re-covering the tail of an earlier one is the *wider view*, and the wider
+view is the one to trust. Ties go to the window seen first.
+
+Two refusals to be silent, both reported loudly:
+
+- **Different bytes at one identity** — cannot happen within a generation; reported, the
+  winner's bytes kept. A divergence is data about your producers, not an error to swallow.
+- **A part count that disagrees with the frames** — an envelope declaring `p: 3` carried
+  as 2 or 4 frames is a truncated part group or a rescan artefact; reported, never
+  dropped silently, because a hidden one corrupts the materialized record.
+
+The identity triple is parametrized: a producer whose frames carry different field names
+names its accessors once —
+
+```js
+merge(windows, {
+  identity: {
+    stream: (f) => f.topic,
+    generation: (f) => f.revision,
+    offset: (f) => f.seq,
+    parts: (f) => f.chunks,
+    time: (f) => f.at,
+  },
+  raw: (f) => f.bytes,
+});
+```
+
+— and reaches the same law. Frames that *wrap* their envelope (`{env, raw}`, the shape a
+framing layer produces) name `envelope: (frame) => frame.env` so the output carries the
+envelope, not the wrapper. Output frames are always `{ env, raw }`.
+
+### What holds under paging — and what does not
+
+The merge is fed windows-as-stored: one bundle is one window, whatever a reader's page
+size is. Two properties are pinned by the tests, and the boundary between them is the
+law's own definition:
+
+1. **Disjoint windows are slice-invariant.** Page the windows any way you like; with no
+   overlap there is no coverage contest, so the answer cannot move.
+2. **Overlapping divergent windows are not slice-invariant, deliberately.** Coverage is a
+   property of a window *as stored*; slicing redefines windows, so the winner may change.
+   What survives any slicing is the guarantee itself: every identity exactly once, the
+   identity multiset intact, output ordered. If you page overlapping windows, you have
+   changed the question — know that before you do.
+
+### Not here: the wire format
+
+The framing around the records (tab-separated envelope JSON, newline-terminated frames,
+multi-part oversized records) is the *producer's* frozen format, not the merge law's
+business — the law consumes whatever unframing gives it. agent-tubes documents its own in
+`docs/SEARCH.md` and `internal/wire`; yours is yours.

@@ -1,7 +1,7 @@
 {
   "name": "@2389-research/workers-bounded",
   "version": "0.1.0",
-  "description": "Bounded-memory primitives for Cloudflare Workers — readCapped, streamParts, mergeJoinPages, forEachPage, byteBudget, preflight — plus the grep that finds the unbounded call sites",
+  "description": "Bounded-memory primitives for Cloudflare Workers \u2014 readCapped, streamParts, mergeJoinPages, forEachPage, byteBudget, preflight \u2014 the exactly-once merge law for overlapping bundle windows, and the grep that finds the unbounded call sites",
   "keywords": [
     "cloudflare-workers",
     "workerd",
@@ -9,18 +9,24 @@
     "memory",
     "streaming",
     "pagination",
-    "merge-join"
+    "merge-join",
+    "exactly-once",
+    "dedupe"
   ],
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/bounded.js"
+    ".": "./src/bounded.js",
+    "./merge-law": "./src/merge-law.js",
+    "./merge-law/identity": "./src/identity.js"
   },
   "bin": {
     "workers-bounded": "./bin/check-memory-hazards.sh"
   },
   "files": [
     "src/bounded.js",
+    "src/merge-law.js",
+    "src/identity.js",
     "bin/check-memory-hazards.sh",
     "docs/WORKERS-MEMORY.md",
     "README.md",

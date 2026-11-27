@@ -28,7 +28,7 @@
     "src/merge-law.js",
     "src/identity.js",
     "bin/check-memory-hazards.sh",
-    "docs/WORKERS-MEMORY.md",
+    "docs/",
     "README.md",
     "LICENSE"
   ],
